@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WhatsApp Web QR Code</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background-color: #f0f0f0;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      #container {
+        background-color: #fff;
+        border-radius: 10px;
+        box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.2);
+        width: 300px;
+        padding: 20px;
+      }
+      #qrcode {
+        margin: 20px auto;
+      }
+
+      /* animacion cargando */
+      #loading {
+        text-align: center;
+        padding: 20px;
+      }
+
+      .loader {
+        display: inline-block;
+        position: relative;
+        width: 40px;
+        height: 40px;
+      }
+
+      .loader .circle1,
+      .loader .circle2,
+      .loader .circle3 {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #007bff; /* Cambia el color si lo deseas */
+        animation: bounce 1s infinite ease-in-out;
+      }
+
+      .loader .circle1 {
+        animation-delay: -0.72s;
+      }
+
+      .loader .circle2 {
+        animation-delay: -0.56s;
+      }
+      .loader .circle3 {
+        animation-delay: -0.36s;
+      }
+
+      @keyframes bounce {
+        0%,
+        80%,
+        100% {
+          transform: scale(0);
+        }
+        40% {
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="container">
+      <h1 id="textoH"></h1>
+      <img src="ChatPng.png" alt="ChatPng" id="imgInline" style="display: none">
+      <div id="qrcode"></div>
+      <div id="loading" style="display: none">
+        <div class="loader">
+          <div class="circle1"></div>
+          <div class="circle2" style="margin: 0px 10px"></div>
+          <div class="circle3" style="margin: 0px 20px"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.rawgit.com/davidshimjs/qrcodejs/gh-pages/qrcode.min.js"></script>
+
+    <script>
+      const qrContainer = document.getElementById("qrcode");
+      const loadingContainer = document.getElementById("loading");
+      const texto = document.getElementById("textoH");
+      const img = document.getElementById("imgInline");
+      let infoQr;
+      // Función para mostrar la animación de carga
+      function showLoading() {
+        loading.style.display = "block";
+      }
+
+      // Función para ocultar la animación de carga
+      function hideLoading() {
+        loadingContainer.style.display = "none";
+      }
+
+      // Verificar si el código QR está pintado
+      const ValidarQr = () => {
+        console.log('qrContainer :>> ', qrContainer.innerHTML.trim());
+        if (qrContainer.innerHTML.trim() !== "") {
+          hideLoading();
+          img.style.display ="none"
+          texto.innerHTML = "Leer El Codigo Qr";
+        } else {
+          showLoading();
+          img.style.display ="none"
+          texto.innerHTML = "Cargando Informacion";
+        }
+      };
+
+      // Conéctate al servidor a través de socket.io-client
+      const socket = io.connect(); // Por defecto, intentará conectarse al mismo host y puerto
+
+      // Escucha el evento "qrCode" para recibir el código QR del servidor
+      socket.on("qrCode", (qrData) => {
+        showLoading();
+        pintarQr(qrData)
+        ValidarQr();
+      });
+
+      // Escucha el evento "isInline" para Indicar Que Esa En Liena
+      socket.on("isInline", (qrData) => {
+        showLoading();
+        qrContainer.innerHTML = ""; 
+        hideLoading()
+        img.style.display ="block"
+        texto.innerHTML = "Conectado";
+      });
+
+      //Pinta Qr
+      const pintarQr = (qrData ) => {
+        qrContainer.innerHTML = ""; // Limpiar cualquier contenido previo
+
+        // Genera el código QR en la página
+        const qrcode = new QRCode(qrContainer, {
+          text: qrData,
+          width: 300,
+          height: 300,
+        });
+      };
+
+      socket.on("connect", () => {
+        
+        ValidarQr();
+      });
+
+      socket.on("disconnect", () => {
+        texto.innerHTML = "Se Perdio La Conexion Con El Servidor";
+      });
+    </script>
+  </body>
+</html>
